@@ -2,6 +2,7 @@ package imapclient
 
 import (
 	"PaySa/internals/config"
+	"sort"
 
 	"context"
 	"log"
@@ -109,6 +110,114 @@ func (c *Client) watch(ctx context.Context, out chan<- RawEmail) error {
 	}
 
 	return ctx.Err()
+
+}
+
+func (c *Client) checkNew(ctx context.Context, cl *imapclient.Client, out chan<- RawEmail) error {
+	if err := cl.Noop().Wait(); err != nil { // noop here is no operation just to refresh the mails
+		return err
+	}
+
+	var newer imap.UIDSet
+	newer.AddRange(imap.UID(c.lastUID+1), 0) // from lastuid+1 to all of the above
+
+	found, err := cl.UIDSearch(
+		&imap.SearchCriteria{
+			UID: []imap.UIDSet{newer},
+			Header: []imap.SearchCriteriaHeaderField{
+				{
+					Key:   "From",
+					Value: c.cfg.Sender,
+				},
+			},
+		},
+		nil,
+	).Wait()
+
+	if err != nil {
+		return err
+	}
+
+	var uids []imap.UID
+	for _, uid := range found.AllUIDs() {
+		if uint32(uid) > c.lastUID {
+			uids = append(uids, uid)
+		}
+	}
+
+	if len(uids) == 0 {
+		return nil
+	}
+
+	var set imap.UIDSet
+	set.AddNum(uids...)
+	body := &imap.FetchItemBodySection{
+		Peek: true,
+	}
+
+	msgs, err := cl.Fetch(
+		set, &imap.FetchOptions{
+			UID: true,
+			BodySection: []*imap.FetchItemBodySection{
+
+				body,
+			},
+		},
+	).Collect() // fetching whole email content
+
+	if err != nil {
+		return err
+	}
+
+	// sorting emails
+
+	sort.Slice(msgs, func(i, j int) bool {
+		return msgs[i].UID < msgs[j].UID
+
+	})
+
+	for _, m := range msgs {
+		email := RawEmail{
+			UID:  uint32(m.UID),
+			Body: m.FindBodySection(body),
+		}
+
+		select {
+		case out <- email:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+
+		if email.UID > c.lastUID {
+			if err := c.setLastUID(email.UID); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+
+}
+
+func (c *Client) setLastUID(uid uint32) error {
+	_, err := c.db.Exec(`
+	INSERT INTO imap_state (
+	account,
+	mailbox,last_uid
+	)
+	VALUES(?,?,?)
+	ON CONFLICT(account,mailbox)
+	DO UPDATE SET last_uid=excluded.last_uid
+
+
+	`, c.cfg.User, c.cfg.MailBox, uid)
+	if err != nil {
+		return err
+	}
+
+	c.lastUID = uid
+	c.intialized = true
+	return nil
 
 }
 
