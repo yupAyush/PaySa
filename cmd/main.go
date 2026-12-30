@@ -1,6 +1,7 @@
 package main
 
 import (
+	clientapi "PaySa/internals/clientApi"
 	"PaySa/internals/config"
 	"PaySa/internals/database"
 	"PaySa/internals/imapclient"
@@ -17,6 +18,8 @@ import (
 )
 
 func main() {
+
+	go clientapi.Start()
 
 	if err := godotenv.Load(); err != nil {
 		log.Printf(".env file not found ; using System environmnet variables")
@@ -97,11 +100,12 @@ func main() {
 
 		for txn := range transaction {
 			log.Printf(
-				"transaction received : banks=%s amount=%d  type=%s reference =%s",
+				"transaction received : banks=%s amount=%d  type=%s reference =%s date=%s",
 				txn.Bank,
 				txn.AmountPaise,
 				txn.Type,
 				txn.ReferenceNo,
+				txn.Date,
 			)
 
 			// need to do this , will create a func which will check if current transaction matches any
