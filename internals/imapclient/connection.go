@@ -79,7 +79,7 @@ func (c *Client) watch(ctx context.Context, out chan<- RawEmail) error {
 		return err
 	}
 
-	box, err := cl.Select(
+	_, err = cl.Select(
 		c.cfg.MailBox, &imap.SelectOptions{
 			ReadOnly: true,
 		},
@@ -91,11 +91,7 @@ func (c *Client) watch(ctx context.Context, out chan<- RawEmail) error {
 	}
 
 	if !c.intialized {
-		var uid uint32
-		if box.UIDNext > 0 {
-			uid = uint32(box.UIDNext) - 1
-		}
-		if err := c.setLastUID(uid); err != nil {
+		if err := c.setLastUID(0); err != nil {
 			return err
 		}
 	}

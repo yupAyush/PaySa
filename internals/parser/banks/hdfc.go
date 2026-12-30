@@ -36,6 +36,9 @@ func (p HDFCParser) Parse(
 	txn.AmountPaise = paise
 
 	description := extractBetween(body, "has been", "account ending in")
+	_, afterAccount, _ := strings.Cut(body, "account ending in")
+	account, _, _ := strings.Cut(strings.TrimSpace(afterAccount), " ")
+	txn.Account = strings.TrimRight(account, ".,")
 
 	switch {
 	case strings.Contains(description, "credited"):

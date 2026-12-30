@@ -31,7 +31,7 @@ func main() {
 	db, err := database.Open()
 
 	if err != nil {
-		log.Printf("Database connection failed:", err)
+		log.Printf("Database connection failed: %v", err)
 	}
 
 	defer db.Close()

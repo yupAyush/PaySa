@@ -2,6 +2,8 @@ package database
 
 import (
 	"database/sql"
+
+	_ "modernc.org/sqlite"
 )
 
 func Open() (*sql.DB, error) {
