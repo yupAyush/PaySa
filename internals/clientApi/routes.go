@@ -7,4 +7,5 @@ import (
 
 func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /health", handler.Health)
+	mux.HandleFunc("POST /pay", handler.CreatePayment)
 }

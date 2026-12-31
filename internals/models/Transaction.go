@@ -15,3 +15,8 @@ type Transaction struct {
 	PaymentMode  string    `json:"payment_mode"`
 	Date         time.Time `json:"date"`
 }
+
+type PayementRequest struct {
+	Amount int64  `json:"amount"`
+	Id     string `json:"id"`
+}
