@@ -1,6 +1,7 @@
 package clientapi
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 )
@@ -9,10 +10,10 @@ import (
 // 	HttpServer *http.Server
 // }
 
-func Start() {
+func Start(db *sql.DB) {
 	mux := http.NewServeMux()
 
-	RegisterRoutes(mux)
+	RegisterRoutes(mux, db)
 
 	fmt.Println("Server is running on  8080")
 

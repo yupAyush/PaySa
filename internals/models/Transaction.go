@@ -17,6 +17,5 @@ type Transaction struct {
 }
 
 type PayementRequest struct {
-	Amount int64  `json:"amount"`
-	Id     string `json:"id"`
+	Amount string `json:"amount"`
 }

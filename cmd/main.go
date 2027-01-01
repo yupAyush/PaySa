@@ -8,6 +8,7 @@ import (
 	"PaySa/internals/models"
 	"PaySa/internals/parser"
 	"context"
+	"flag"
 	"log"
 	"os"
 	"os/signal"
@@ -19,8 +20,24 @@ import (
 
 func main() {
 
-	go clientapi.Start()
+	migrateOnly := flag.Bool("migrate", false, "Apply database migrations and exit")
+	flag.Parse()
 
+	db, err := database.Open()
+
+	if err != nil {
+		log.Fatalf("Database connection failed: %v", err)
+	}
+
+	defer db.Close()
+
+	if err := database.Migrate(db); err != nil {
+		log.Fatal("Migration failed: ", err)
+	}
+	if *migrateOnly {
+		log.Println("Database schema ready")
+		return
+	}
 	if err := godotenv.Load(); err != nil {
 		log.Printf(".env file not found ; using System environmnet variables")
 	}
@@ -31,15 +48,7 @@ func main() {
 		log.Fatal("config error", err)
 	}
 
-	db, err := database.Open()
-
-	if err != nil {
-		log.Printf("Database connection failed: %v", err)
-	}
-
-	defer db.Close()
-
-	log.Println("Database connected")
+	go clientapi.Start(db)
 
 	imapClient, err := imapclient.New(cfg, db)
 
